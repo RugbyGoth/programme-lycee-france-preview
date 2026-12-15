@@ -605,7 +605,7 @@ Say ""
 if (-not $DryRun) {
     Say "Lancer un profil :"
     Say '  hermes -p lycee-maths chat'
-    Say '  hermes -p lycee-maths chat -q "explique la derivation avec un exemple"'
+    Say '  hermes -p lycee-maths-seconde chat -q "explique les vecteurs avec un exemple"'
     Say ""
     Say "Verifier : hermes profile list"
 }

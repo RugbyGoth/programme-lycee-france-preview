@@ -761,8 +761,8 @@ say "profils   : $CREATED créé(s), $SKIPPED déjà présent(s) dont $REFRESHED
 say ""
 if [ "$DRY" = 0 ]; then
   say "Lancer un profil :"
-  say "  hermes -p lycee-maths-1ere chat              (session interactive)"
-  say "  hermes -p lycee-maths-1ere chat -q \"explique la dérivation avec un exemple\""
+  say "  hermes -p lycee-maths-seconde chat          (session interactive)"
+  say "  hermes -p lycee-maths-seconde chat -q \"explique les vecteurs avec un exemple\""
   say ""
   say "Vérifier : hermes profile list"
   say "Mettre à jour plus tard : ./install.sh   (met à jour le skill partout, SOUL et mémoires intacts)"

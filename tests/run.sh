@@ -280,6 +280,11 @@ mkdir -p "$INST_TMP/profiles"
 out="$(PATH="$STUBH:$PATH" HERMES_HOME="$INST_TMP" bash install.sh --subjects maths:seconde --annee 2024-2025 2>&1)"
 [ -d "$INST_TMP/profiles/lycee-maths-seconde" ] && [ -d "$INST_TMP/profiles/lycee" ]
 verdict $? "installation : lycee-maths-seconde et lycee créés (hermes simulé)"
+printf '%s\n' "$out" | grep -qF 'hermes -p lycee-maths-seconde chat'
+verdict $? "installation : le message final propose le profil lycee-maths-seconde"
+printf '%s\n' "$out" | grep -qE 'lycee-maths-1ere|lycee-maths-terminale'
+[ $? -ne 0 ]
+verdict $? "installation : le message final ne propose aucun profil absent"
 M="$INST_TMP/profiles/lycee-maths-seconde/memories/MEMORY.md"
 grep -qF 'MATIÈRE : Mathématiques' "$M" && grep -qF 'maths-seconde.md' "$M" && grep -qF 'année scolaire 2024-2025' "$M"
 verdict $? "mémoire élève : matière, fiche et année scolaire 2024-2025"
