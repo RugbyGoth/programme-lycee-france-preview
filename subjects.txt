@@ -1,0 +1,6 @@
+# slug	libellé	fiche de référence	description du profil	statut
+# une ligne = un profil installable ; le tuteur `lycee` n'a pas de fiche (—).
+# Dépôt « maths seconde » : deux profils seulement, le tuteur `lycee` et `lycee-maths-seconde`.
+# statut : « verifie » (programme sourcé) ou « non-verifie » (fiche à établir, bandeau en tête de fiche).
+lycee	Professeur particulier	—	Tuteur général : oriente vers le profil maths de seconde.	verifie
+lycee-maths-seconde	Mathématiques	maths-seconde.md	Prof de maths de seconde générale (tronc commun, programme 2026).	verifie
