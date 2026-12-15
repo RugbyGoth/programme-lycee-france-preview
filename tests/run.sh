@@ -127,6 +127,28 @@ else
   ok "subjects.txt : tous les slugs suivent lycee-<matière>-<classe>"
 fi
 
+# ------------------------------- b2. documentation : périmètre maths seconde seule
+echo "-- b2. documentation : périmètre maths seconde"
+if grep -Eq 'arts\.md|svt\.md|nsi\.md|physique-chimie\.md' skill/SKILL.md README.md tests/run.sh; then
+  ko "documentation : mention d'une fiche d'une autre matière"
+else
+  ok "documentation : aucune mention de fiche d'une autre matière"
+fi
+grep -qF 'maths de seconde' skill/SKILL.md
+verdict $? "SKILL.md : décrit les mathématiques de seconde"
+grep -qF 'MENE2602914A' skill/SKILL.md
+verdict $? "SKILL.md : NOR MENE2602914A cité"
+missing_ref=""
+while read -r ref; do
+  [ -n "$ref" ] || continue
+  [ -f "skill/$ref" ] || missing_ref="$missing_ref $ref"
+done < <(grep -rhoE 'references/[A-Za-z0-9_./-]+\.md' skill/SKILL.md README.md skill/references/*.md | sort -u)
+if [ -n "$missing_ref" ]; then
+  ko "référence(s) vers un fichier absent :$missing_ref"
+else
+  ok "documentation : toutes les références references/*.md existent"
+fi
+
 # --------------------------------------------- c. parité des options bash/ps1
 echo "-- c. parité install.sh / install.ps1"
 for pair in "--dry-run:-DryRun" "--skill-only:-SkillOnly" "--prune-skills:-PruneSkills" "--preset:-Preset" "--all:-All" "--subjects:-Subjects" "--programme-tle:-ProgrammeTle" "--years:-Years" "--annee:-Annee"; do
@@ -388,6 +410,52 @@ PATH="$FETCH_STUB:$PATH" bash skill/scripts/fetch_programmes.sh "$D_NET/out" >"$
 [ $? -eq 0 ]
 verdict $? "fetch : une panne réseau ne fait pas échouer le script (code 0)"
 rm -rf "$FETCH_STUB" "$D_BAD" "$D_NET"
+
+# ------------------------------- i. fraîcheur : le programme 2026, pas celui de 2019
+echo "-- i. fraîcheur : programme maths seconde 2026"
+grep -qF 'rentrée 2026-2027' skill/SKILL.md
+verdict $? "SKILL.md : programme 2026 applicable à la rentrée 2026-2027"
+grep -qF '17-1-2019' skill/SKILL.md
+verdict $? "SKILL.md : remplace bien l'arrêté du 17-1-2019"
+grep -qF 'produit scalaire' skill/SKILL.md && grep -qF 'passés en 1ère' skill/SKILL.md
+verdict $? "SKILL.md : signale les notions passées en 1ère (produit scalaire)"
+grep -qF '2025-2026' README.md && grep -qF '2019' README.md
+verdict $? "README : prévient que la fiche 2019 n'est pas fournie"
+if grep -qE '517395|1ere-spe|maths-premiere' skill/scripts/fetch_programmes.sh; then
+  ko "fetch_programmes.sh : référence à un PDF d'un autre niveau"
+else
+  ok "fetch_programmes.sh : aucun PDF d'un autre niveau"
+fi
+n_fetch="$(grep -c '^fetch "' skill/scripts/fetch_programmes.sh)"
+[ "$n_fetch" = 1 ]
+verdict $? "fetch_programmes.sh : un seul téléchargement (maths 2de 2026) ($n_fetch)"
+
+# ------------------------------- j. non-régression : clone propre + --dry-run
+echo "-- j. non-régression : clone propre"
+CLONE_TMP="$(mktemp -d "$TMP/clone.XXXXXX")"
+REPO_GIT="$(cygpath -m "$REPO_DIR" 2>/dev/null || printf '%s' "$REPO_DIR")"
+CLONE_NATIVE="$(cygpath -m "$CLONE_TMP/repo" 2>/dev/null || printf '%s' "$CLONE_TMP/repo")"
+if git clone -q "$REPO_GIT" "$CLONE_NATIVE" 2>"$CLONE_TMP/err"; then
+  ok "git clone local du dépôt"
+  cd "$CLONE_TMP/repo" || exit 1
+  want="$(printf '%s\n' .gitattributes .gitignore LICENSE README.md install.ps1 install.sh \
+    skill/SKILL.md skill/references/epreuves-bac.md skill/references/matieres/maths-seconde.md \
+    skill/references/sources-officielles.md skill/scripts/fetch_programmes.sh subjects.txt tests/run.sh | sort)"
+  have="$(git ls-files | sort)"
+  [ "$want" = "$have" ]
+  verdict $? "clone propre : exactement les 13 fichiers du périmètre (13 suivis)"
+  mkdir -p "$CLONE_TMP/home/profiles"
+  out="$(cd "$CLONE_TMP/repo" && HERMES_HOME="$CLONE_TMP/home" bash install.sh --dry-run --subjects maths:seconde </dev/null 2>&1)"
+  printf '%s\n' "$out" | sed -n 's/^Sélection : //p' | grep -qxF 'lycee lycee-maths-seconde'
+  verdict $? "clone propre : ./install.sh --dry-run --subjects maths:seconde passe"
+  [ -z "$(git status --short)" ]
+  verdict $? "clone propre : le --dry-run ne salit pas l'arbre"
+  cd "$REPO_DIR" || exit 1
+else
+  ko "git clone local : $(tr '\n' ' ' < "$CLONE_TMP/err")"
+  sed 's/^/     /' "$CLONE_TMP/err"
+fi
+rm -rf "$CLONE_TMP"
 
 # ------------------------------------------------------------------ récapitulatif
 echo
